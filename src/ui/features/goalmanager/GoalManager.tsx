@@ -15,6 +15,7 @@ import { Theme } from '../../components/Theme'
 import AddIconButton from './AddIconButton'
 import EmojiPicker from '../../components/EmojiPicker'
 import GoalIcon from './GoalIcon'
+
 type Props = { goal: Goal }
 
 export function GoalManager(props: Props) {
@@ -52,6 +53,7 @@ export function GoalManager(props: Props) {
   const updateTargetAmountOnChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const nextTargetAmount = parseFloat(event.target.value)
     setTargetAmount(nextTargetAmount)
+
     saveGoal({
       ...goal,
       name: name ?? goal.name,
@@ -63,6 +65,7 @@ export function GoalManager(props: Props) {
   const pickDateOnChange = (date: MaterialUiPickersDate) => {
     if (date != null) {
       setTargetDate(date)
+
       saveGoal({
         ...goal,
         name: name ?? goal.name,
@@ -72,15 +75,27 @@ export function GoalManager(props: Props) {
     }
   }
 
-  const updateIcon = (emoji: BaseEmoji) => {
-    const nextIcon = emoji.native
-    setIcon(nextIcon)
+  const pickEmojiOnClick = () => async (emoji: BaseEmoji, event: React.MouseEvent<Element>) => {
+    event.stopPropagation()
+
+    const updatedGoal: Goal = {
+      ...goal,
+      icon: emoji.native,
+      name: name ?? goal.name,
+      targetDate: targetDate ?? goal.targetDate,
+      targetAmount: targetAmount ?? goal.targetAmount,
+    }
+
+    setIcon(emoji.native)
     setIsEmojiPickerOpen(false)
 
-    saveGoal({
-      ...goal,
-      icon: nextIcon,
-    })
+    dispatch(updateGoalRedux(updatedGoal))
+
+    const success = await updateGoalApi(props.goal.id, updatedGoal)
+
+    if (!success) {
+      console.error('Failed to update goal icon')
+    }
   }
 
   const openEmojiPicker = (event: React.MouseEvent) => {
@@ -98,7 +113,8 @@ export function GoalManager(props: Props) {
         ) : (
           <AddIconButton hasIcon={false} onClick={openEmojiPicker} />
         )}
-        {isEmojiPickerOpen && <EmojiPicker onClick={updateIcon} />}
+
+        {isEmojiPickerOpen && <EmojiPicker onClick={pickEmojiOnClick()} />}
       </IconContainer>
 
       <Group>
